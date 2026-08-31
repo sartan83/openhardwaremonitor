@@ -327,13 +327,13 @@ scaffold_track() {
   local id="$1" branch="$2" title="$3" template="$4" projdir="$5" owns="$6" todo="$7"
   local status
 
+  local existed=0
   if git show-ref --verify --quiet "refs/heads/$branch"; then
     git switch "$branch" >/dev/null 2>&1 || die "could not switch to $branch"
-    status="existing"
+    existed=1
     info "branch $branch already exists, refreshing its skeleton"
   else
     git switch -c "$branch" "$BASE_COMMIT" >/dev/null 2>&1 || die "could not create $branch"
-    status="created"
     ok "created branch $branch off $(git rev-parse --short "$BASE_COMMIT")"
   fi
 
@@ -350,14 +350,22 @@ scaffold_track() {
         copy_template "tracks/$src/$base" "$projdir/$base"
       done
       sln_add "$projdir/$(basename "$projdir").csproj"
+      if [ "$RUN_VERIFY" -eq 1 ]; then
+        if dotnet build "$projdir/$(basename "$projdir").csproj" -v q -nologo > /tmp/ohm-track-$id.log 2>&1; then
+          ok "skeleton builds"
+        else
+          tail -n 15 "/tmp/ohm-track-$id.log" | sed 's/^/    /'
+          die "the Track $id skeleton does not build (full log: /tmp/ohm-track-$id.log)"
+        fi
+      fi
       ;;
     *) die "unknown track template: $template" ;;
   esac
 
   if commit_all "Track $id ($title): skeleton and ownership boundary"; then
-    :
+    status="$([ "$existed" -eq 1 ] && echo updated || echo created)"
   else
-    status="$status (up to date)"
+    status="$([ "$existed" -eq 1 ] && echo unchanged || echo created)"
   fi
 
   TRACK_STATUS+=("$id|$branch|$owns|$todo|$status")
