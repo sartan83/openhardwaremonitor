@@ -1,0 +1,62 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - 'track/**'
+      - 'modernization/**'
+  pull_request:
+
+env:
+  DOTNET_NOLOGO: 'true'
+  DOTNET_SKIP_FIRST_TIME_EXPERIENCE: 'true'
+  DOTNET_CLI_TELEMETRY_OPTOUT: 'true'
+
+jobs:
+  build:
+    # Windows: the desktop app and the library target net48 and use Windows Forms.
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore
+        run: dotnet restore OpenHardwareMonitor.sln
+
+      - name: Build
+        run: dotnet build OpenHardwareMonitor.sln --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test OpenHardwareMonitor.sln --configuration Release --no-build --logger "trx;LogFileName=test-results.trx"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: '**/TestResults/*.trx'
+          if-no-files-found: ignore
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # Only new code is format-gated. The legacy tree (GUI/**, Hardware/**, ...) and the
+      # vendored External/** sources are exempt until the owning track modernizes them;
+      # gating them now would make every track branch fail on untouched files.
+      - name: dotnet format (new projects)
+        run: dotnet format OpenHardwareMonitor.sln --verify-no-changes --include src/ tests/
+
+      - name: Analyzer build of the portable projects
+        run: |
+          dotnet build src/OpenHardwareMonitor.Contracts/OpenHardwareMonitor.Contracts.csproj -c Release -warnaserror
+          dotnet test tests/OpenHardwareMonitor.Contracts.Tests/OpenHardwareMonitor.Contracts.Tests.csproj -c Release

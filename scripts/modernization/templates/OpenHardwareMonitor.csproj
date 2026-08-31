@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
+    <AssemblyName>OpenHardwareMonitor</AssemblyName>
+    <RootNamespace>OpenHardwareMonitor</RootNamespace>
+    <StartupObject>OpenHardwareMonitor.Program</StartupObject>
+    <ApplicationIcon>Resources\icon.ico</ApplicationIcon>
+    <ApplicationManifest>Resources\app.manifest</ApplicationManifest>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <!-- The SDK defaults AnyCPU executables to 32-bit; the legacy project did not, and the
+         driver picks WinRing0x64.sys based on the process bitness. -->
+    <Prefer32Bit>false</Prefer32Bit>
+    <!-- See OpenHardwareMonitorLib.csproj: root-level projects list their items explicitly. -->
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <!-- The WinForms .resx files embed icons and bitmaps; the .NET SDK can only compile
+         non-string resources through System.Resources.Extensions. -->
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Include="GUI\**\*.cs" />
+    <Compile Include="Utilities\**\*.cs" />
+    <Compile Include="WMI\**\*.cs" />
+    <Compile Include="Program.cs" />
+    <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Properties\AssemblyVersion.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      WinForms designer resources plus the embedded icons and the embedded web UI
+      (Resources\Web\**). The excluded files were never embedded by the legacy
+      project: the manifest/icon are build inputs, the .xcf files are GIMP sources
+      and the non-minified .js files are the unused originals of the .min.js ones.
+      scripts/bootstrap-modernization.sh diffs the evaluated item set against
+      scripts/modernization/expected-embedded-resources.txt to keep this exact.
+    -->
+    <EmbeddedResource Include="GUI\*.resx" />
+    <EmbeddedResource Include="Resources\**\*"
+                      Exclude="Resources\app.manifest;Resources\icon.ico;Resources\*.xcf;Resources\Web\js\jquery-1.7.2.js;Resources\Web\js\jquery.tmpl.js;Resources\Web\js\knockout-2.1.0.js;Resources\Web\js\knockout.mapping-latest.js" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Resources\app.manifest" />
+    <None Include="Resources\icon.ico" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Configuration.Install" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="OpenHardwareMonitorLib.csproj" />
+    <!--
+      Aga.Controls stays a ProjectReference: the vendored copy is patched relative to
+      upstream (Aga.Controls on NuGet is an unmaintained 2009 mirror without those
+      patches), so replacing it would change tree-view behaviour. OxyPlot, by
+      contrast, is consumed from NuGet below.
+    -->
+    <ProjectReference Include="External\Aga.Controls\Aga.Controls.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OxyPlot.Core" />
+    <PackageReference Include="OxyPlot.WindowsForms" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <PackageReference Include="System.Resources.Extensions" />
+  </ItemGroup>
+
+  <Target Name="CopyLicenses" AfterTargets="Build">
+    <ItemGroup>
+      <LicenseFile Include="$(MSBuildProjectDirectory)\Licenses\*.*" />
+    </ItemGroup>
+    <Copy SourceFiles="@(LicenseFile)" DestinationFolder="$(TargetDir)" SkipUnchangedFiles="true" />
+  </Target>
+
+</Project>
