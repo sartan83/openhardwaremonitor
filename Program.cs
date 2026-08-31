@@ -9,7 +9,6 @@
 */
 
 using System;
-using System.IO;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
@@ -31,7 +30,7 @@ namespace OpenHardwareMonitor {
           new UnhandledExceptionEventHandler(CurrentDomain_UnhandledException);
       #endif
 
-      if (!AllRequiredFilesAvailable() || !IsNetFramework45Installed())
+      if (!IsNetFramework45Installed())
         Environment.Exit(0);
 
       Application.EnableVisualStyles();
@@ -42,32 +41,6 @@ namespace OpenHardwareMonitor {
         };        
         Application.Run();
       }
-    }
-
-    private static bool IsFileAvailable(string fileName) {
-      string path = Path.GetDirectoryName(Application.ExecutablePath) +
-        Path.DirectorySeparatorChar;
-
-      if (!File.Exists(path + fileName)) {
-        MessageBox.Show("The following file could not be found: " + fileName + 
-          "\nPlease extract all files from the archive.", "Error",
-           MessageBoxButtons.OK, MessageBoxIcon.Error);
-        return false;
-      }
-      return true;      
-    }
-
-    private static bool AllRequiredFilesAvailable() {
-      if (!IsFileAvailable("Aga.Controls.dll"))
-        return false;
-      if (!IsFileAvailable("OpenHardwareMonitorLib.dll"))
-        return false;
-      if (!IsFileAvailable("OxyPlot.dll"))
-        return false;
-      if (!IsFileAvailable("OxyPlot.WindowsForms.dll"))
-        return false;
-      
-      return true;
     }
 
     private static bool IsNetFramework45Installed() {

@@ -3,3 +3,6 @@
 Bin/
 Obj/
 .vs/
+bin/
+obj/
+artifacts/
