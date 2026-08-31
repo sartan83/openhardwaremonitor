@@ -57,7 +57,14 @@ step()  { printf '\n%s==> %s%s\n' "$BOLD" "$*" "$RESET"; }
 info()  { printf '    %s\n' "$*"; }
 ok()    { printf '    %s%s%s\n' "$GREEN" "$*" "$RESET"; }
 warn()  { printf '    %s%s%s\n' "$YELLOW" "warning: $*" "$RESET"; }
-die()   { printf '\n%serror: %s%s\n' "$RED" "$*" "$RESET" >&2; exit 1; }
+die()   {
+  printf '\n%serror: %s%s\n' "$RED" "$*" "$RESET" >&2
+  if [ -n "${ORIGINAL_BRANCH:-}" ]; then
+    printf '%sthe repository is left on branch %s; run "git switch %s" once you are done inspecting it%s\n' \
+      "$YELLOW" "$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" "$ORIGINAL_BRANCH" "$RESET" >&2
+  fi
+  exit 1
+}
 
 usage() {
   cat <<'USAGE'
