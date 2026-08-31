@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>OpenHardwareMonitor.Host</RootNamespace>
+    <AssemblyName>OpenHardwareMonitor.Host</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Binder" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      Only the frozen contracts for now. OpenHardwareMonitorLib is still net48; add the
+      ProjectReference once Track A has retargeted it (see README.md).
+    -->
+    <ProjectReference Include="..\OpenHardwareMonitor.Contracts\OpenHardwareMonitor.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>
