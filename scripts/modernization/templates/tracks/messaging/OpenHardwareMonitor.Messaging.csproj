@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <RootNamespace>OpenHardwareMonitor.Messaging</RootNamespace>
+    <AssemblyName>OpenHardwareMonitor.Messaging</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!--
+      Broker clients are declared in Directory.Packages.props already (Confluent.Kafka,
+      NATS.Client.Core, MQTTnet). Add the PackageReference here when the corresponding
+      producer is implemented, so no other track has to touch dependency versions.
+    -->
+    <PackageReference Include="System.Text.Json" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\OpenHardwareMonitor.Contracts\OpenHardwareMonitor.Contracts.csproj" />
+  </ItemGroup>
+
+</Project>

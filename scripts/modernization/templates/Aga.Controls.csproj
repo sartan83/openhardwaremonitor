@@ -1,0 +1,46 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Library</OutputType>
+    <AssemblyName>Aga.Controls</AssemblyName>
+    <RootNamespace>Aga.Controls</RootNamespace>
+    <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+    <UseWindowsForms>true</UseWindowsForms>
+    <!-- Vendored third-party sources: do not gate the build on their warnings. -->
+    <NoWarn>$(NoWarn);CS0108;CS0114;CS0618;CS1591</NoWarn>
+    <!-- Properties/Resources.resx holds cursors and bitmaps; the .NET SDK can only
+         compile non-string resources through System.Resources.Extensions. -->
+    <GenerateResourceUsePreserializedResources>true</GenerateResourceUsePreserializedResources>
+    <!-- BitmapHelper.cs uses pointers; PERF_TEST gates PerformanceAnalyzer.cs. Both come
+         from the legacy project file. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DefineConstants>$(DefineConstants);PERF_TEST</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Tree\ColumnCollection.cs is entirely commented out and Tree\NativeMethods.cs is
+         unreferenced dead code; neither was compiled by the legacy project file. -->
+    <Compile Remove="Tree\ColumnCollection.cs" />
+    <Compile Remove="Tree\NativeMethods.cs" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Data" />
+    <Reference Include="System.Design" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Xml" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <PackageReference Include="System.Resources.Extensions" />
+  </ItemGroup>
+
+</Project>
