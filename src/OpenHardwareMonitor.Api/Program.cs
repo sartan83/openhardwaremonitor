@@ -9,7 +9,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
   options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
 
 builder.Services.AddEndpointsApiExplorer();
-builder.Services.AddSwaggerGen();
+builder.Services.AddSwaggerGen(options => options.SchemaFilter<EnumNameSchemaFilter>());
 
 // the polling loop runs in this process, so the HTTP layer serves live sensor data
 builder.Services.AddSensorPolling(builder.Configuration);
