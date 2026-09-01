@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>OpenHardwareMonitor.Console</AssemblyName>
+    <RootNamespace>OpenHardwareMonitor.Console</RootNamespace>
+    <GenerateAssemblyInfo>true</GenerateAssemblyInfo>
+    <Product>Open Hardware Monitor Console</Product>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../OpenHardwareMonitorLib.csproj" />
+  </ItemGroup>
+
+</Project>

@@ -8,6 +8,7 @@
 	
 */
 
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -19,8 +20,21 @@ namespace OpenHardwareMonitor.Hardware.LPC {
 
     private readonly List<LMChip> lmChips = new List<LMChip>();
 
+    private const string HWMON_PATH = "/sys/class/hwmon/";
+
     public LMSensors() {
-      string[] basePaths = Directory.GetDirectories("/sys/class/hwmon/");
+      if (!Directory.Exists(HWMON_PATH))
+        return;
+
+      string[] basePaths;
+      try {
+        basePaths = Directory.GetDirectories(HWMON_PATH);
+      } catch (IOException) {
+        return;
+      } catch (UnauthorizedAccessException) {
+        return;
+      }
+
       foreach (string basePath in basePaths) {
         foreach (string devicePath in new[] { "/device", "" }) {
           string path = basePath + devicePath;
