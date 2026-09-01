@@ -31,6 +31,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenHardwareMonitor.Host", 
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenHardwareMonitor.Api", "src\OpenHardwareMonitor.Api\OpenHardwareMonitor.Api.csproj", "{A270FA0F-61E8-4F04-9669-B8C8648702D0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "OpenHardwareMonitor.Linux.Tests", "tests\OpenHardwareMonitor.Linux.Tests\OpenHardwareMonitor.Linux.Tests.csproj", "{CDA50111-1320-4482-AEDE-D0DD6FAC1745}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -65,6 +67,10 @@ Global
 		{A270FA0F-61E8-4F04-9669-B8C8648702D0}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{A270FA0F-61E8-4F04-9669-B8C8648702D0}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{A270FA0F-61E8-4F04-9669-B8C8648702D0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CDA50111-1320-4482-AEDE-D0DD6FAC1745}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CDA50111-1320-4482-AEDE-D0DD6FAC1745}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CDA50111-1320-4482-AEDE-D0DD6FAC1745}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CDA50111-1320-4482-AEDE-D0DD6FAC1745}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -75,6 +81,7 @@ Global
 		{43AF330C-8582-4ACE-907D-308194A1092E} = {6452CDEC-4006-49A1-864B-46D965630F73}
 		{DCB67014-9E50-4976-A7DB-D98915EBD777} = {909B0E6C-784C-4F5F-BD3D-416D1D588E25}
 		{A270FA0F-61E8-4F04-9669-B8C8648702D0} = {909B0E6C-784C-4F5F-BD3D-416D1D588E25}
+		{CDA50111-1320-4482-AEDE-D0DD6FAC1745} = {6452CDEC-4006-49A1-864B-46D965630F73}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {0DCCC854-BBF2-40AC-81A2-10387E4E2868}

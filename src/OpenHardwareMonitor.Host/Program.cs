@@ -4,10 +4,8 @@ using OpenHardwareMonitor.Host;
 
 IHost host = Host.CreateDefaultBuilder(args)
   .ConfigureServices((context, services) => {
-    services.Configure<SensorPollingOptions>(context.Configuration.GetSection("SensorPolling"));
-    services.AddSingleton<ISensorSnapshotSource, StubSensorSnapshotSource>();
+    services.AddSensorPolling(context.Configuration);
     services.AddSingleton<ISnapshotSink, ConsoleSnapshotSink>();
-    services.AddHostedService<SensorPollingService>();
   })
   .Build();
 

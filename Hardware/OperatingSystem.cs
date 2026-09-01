@@ -18,17 +18,27 @@ namespace OpenHardwareMonitor.Hardware {
     static OperatingSystem() {
       int p = (int)Environment.OSVersion.Platform;
       IsUnix = (p == 4) || (p == 6) || (p == 128);
+      IsLinux = IsUnix && !RuntimeInformation.OSDescription.Contains("Darwin");
+      IsWindows = !IsUnix;
 
       Is64BitOperatingSystem = GetIs64BitOperatingSystem();
     }
 
     public static bool IsUnix { get; }
 
+    /// <summary>True on Linux, where sensors come from sysfs instead of WinRing0.</summary>
+    public static bool IsLinux { get; }
+
+    public static bool IsWindows { get; }
+
     public static bool Is64BitOperatingSystem { get; }
 
     private static bool GetIs64BitOperatingSystem() {
       if (IntPtr.Size == 8)
         return true;
+
+      if (IsUnix)
+        return false;
 
       try {
         bool wow64Process;

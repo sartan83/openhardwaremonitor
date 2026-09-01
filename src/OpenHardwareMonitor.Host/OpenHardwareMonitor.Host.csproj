@@ -15,11 +15,8 @@
   </ItemGroup>
 
   <ItemGroup>
-    <!--
-      Only the frozen contracts for now. OpenHardwareMonitorLib is still net48; add the
-      ProjectReference once Track A has retargeted it (see README.md).
-    -->
     <ProjectReference Include="..\OpenHardwareMonitor.Contracts\OpenHardwareMonitor.Contracts.csproj" />
+    <ProjectReference Include="..\..\OpenHardwareMonitorLib.csproj" />
   </ItemGroup>
 
 </Project>

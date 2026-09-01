@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using OpenHardwareMonitor.Contracts;
+using OpenHardwareMonitor.Host;
 
 namespace OpenHardwareMonitor.Api;
 
@@ -11,15 +12,20 @@ public interface ISnapshotProvider {
 }
 
 /// <summary>
-/// Placeholder provider. TODO(Track D): subscribe to the Track C host (in-process sink
-/// or broker subscription) instead of fabricating an empty snapshot.
+/// Reads the snapshot published by the in-process polling service; falls back to a live
+/// capture until the first poll has completed.
 /// </summary>
-public sealed class StubSnapshotProvider : ISnapshotProvider {
+public sealed class HostSnapshotProvider : ISnapshotProvider {
 
-  public ComputerSnapshotDto Current() => new() {
-    MachineName = Environment.MachineName,
-    TimestampUtc = DateTime.UtcNow,
-  };
+  private readonly SnapshotCache cache;
+  private readonly ISensorSnapshotSource source;
+
+  public HostSnapshotProvider(SnapshotCache cache, ISensorSnapshotSource source) {
+    this.cache = cache;
+    this.source = source;
+  }
+
+  public ComputerSnapshotDto Current() => cache.Latest ?? source.Capture();
 }
 
 public static class SnapshotExtensions {

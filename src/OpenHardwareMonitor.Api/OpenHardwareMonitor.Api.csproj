@@ -16,6 +16,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\OpenHardwareMonitor.Contracts\OpenHardwareMonitor.Contracts.csproj" />
+    <ProjectReference Include="..\OpenHardwareMonitor.Host\OpenHardwareMonitor.Host.csproj" />
   </ItemGroup>
 
 </Project>

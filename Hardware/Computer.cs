@@ -81,8 +81,10 @@ namespace OpenHardwareMonitor.Hardware {
 
       this.smbios = new SMBIOS();
 
-      Ring0.Open();
-      Opcode.Open();
+      if (OperatingSystem.IsWindows) {
+        Ring0.Open();
+        Opcode.Open();
+      }
 
       AddGroups();
 
@@ -90,6 +92,11 @@ namespace OpenHardwareMonitor.Hardware {
     }
 
     private void AddGroups() {
+      if (OperatingSystem.IsLinux) {
+        AddLinuxGroups();
+        return;
+      }
+
       if (mainboardEnabled)
         Add(new Mainboard.MainboardGroup(smbios, settings));
 
@@ -111,6 +118,21 @@ namespace OpenHardwareMonitor.Hardware {
 
       if (hddEnabled)
         Add(new HDD.HarddriveGroup(settings));
+    }
+
+    /// <summary>
+    /// Linux exposes the same counters through sysfs and procfs, so no kernel driver,
+    /// WMI or SMBIOS access is involved here.
+    /// </summary>
+    private void AddLinuxGroups() {
+      if (cpuEnabled)
+        Add(new Linux.LinuxCpuGroup(settings));
+
+      if (ramEnabled)
+        Add(new Linux.LinuxMemoryGroup(settings));
+
+      if (mainboardEnabled)
+        Add(new Linux.LinuxHwmonGroup(settings));
     }
 
     public void Reset() {
@@ -365,8 +387,10 @@ namespace OpenHardwareMonitor.Hardware {
 
       RemoveGroups();
 
-      Opcode.Close();
-      Ring0.Close();
+      if (OperatingSystem.IsWindows) {
+        Opcode.Close();
+        Ring0.Close();
+      }
 
       this.smbios = null;
 

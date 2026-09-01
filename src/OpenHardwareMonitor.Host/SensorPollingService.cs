@@ -70,18 +70,6 @@ public sealed class SensorPollingService : BackgroundService {
   }
 }
 
-/// <summary>
-/// Placeholder source. TODO(Track C): replace with the real <c>Computer</c> traversal
-/// once Track A has retargeted OpenHardwareMonitorLib to net8.0.
-/// </summary>
-public sealed class StubSensorSnapshotSource : ISensorSnapshotSource {
-
-  public ComputerSnapshotDto Capture() => new() {
-    MachineName = Environment.MachineName,
-    TimestampUtc = DateTime.UtcNow,
-  };
-}
-
 public sealed class ConsoleSnapshotSink : ISnapshotSink {
 
   private readonly ILogger<ConsoleSnapshotSink> logger;
@@ -90,10 +78,18 @@ public sealed class ConsoleSnapshotSink : ISnapshotSink {
 
   public Task PublishAsync(ComputerSnapshotDto snapshot, CancellationToken cancellationToken) {
     logger.LogInformation(
-      "Snapshot {Timestamp:O} from {Machine} with {Count} hardware nodes.",
+      "Snapshot {Timestamp:O} from {Machine}: {Hardware} hardware node(s), {Sensors} sensor(s).",
       snapshot.TimestampUtc,
       snapshot.MachineName,
-      snapshot.Hardware.Count);
+      snapshot.Hardware.Count,
+      CountSensors(snapshot.Hardware));
     return Task.CompletedTask;
+  }
+
+  private static int CountSensors(IEnumerable<HardwareDto> hardware) {
+    int count = 0;
+    foreach (HardwareDto node in hardware)
+      count += node.Sensors.Count + CountSensors(node.SubHardware);
+    return count;
   }
 }

@@ -1,12 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFrameworks>net48;net8.0</TargetFrameworks>
     <OutputType>Library</OutputType>
     <AssemblyName>OpenHardwareMonitorLib</AssemblyName>
     <RootNamespace>OpenHardwareMonitor</RootNamespace>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
-    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+
     <!--
       Both root projects live in the repository root, so the SDK default globs would
       pull in every .cs file of the repository (including GUI\** and External\**).
@@ -18,6 +18,7 @@
   <ItemGroup>
     <Compile Include="Collections\**\*.cs" />
     <Compile Include="Hardware\**\*.cs" />
+    <Compile Include="Properties\AssemblyInternals.cs" />
     <Compile Include="Properties\AssemblyLibInfo.cs" />
     <Compile Include="Properties\AssemblyVersion.cs" />
   </ItemGroup>
@@ -28,13 +29,29 @@
     <EmbeddedResource Include="Hardware\WinRing0x64.sys" />
   </ItemGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <Reference Include="System" />
     <Reference Include="System.Management" />
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+  </ItemGroup>
+
+  <PropertyGroup Condition="'$(TargetFramework)' != 'net48'">
+    <!--
+      The Windows-only groups (WMI, WinRing0, SMBIOS, ADL/NVAPI) still compile for net8.0
+      but are only reached behind OperatingSystem.IsWindows, so the platform-compatibility
+      and legacy-API diagnostics are informational for this target.
+    -->
+    <NoWarn>$(NoWarn);CA1416;SYSLIB0003;CS0618</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
+    <!-- Windows-only at runtime, guarded by OperatingSystem.IsWindows in Hardware\**. -->
+    <PackageReference Include="System.Management" />
+    <PackageReference Include="System.IO.Ports" />
   </ItemGroup>
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" PrivateAssets="all" />
+    <ProjectReference Include="src\OpenHardwareMonitor.Contracts\OpenHardwareMonitor.Contracts.csproj" />
   </ItemGroup>
 
 </Project>

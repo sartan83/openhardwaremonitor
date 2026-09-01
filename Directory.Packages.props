@@ -16,6 +16,8 @@
     <PackageVersion Include="System.Text.Json" Version="8.0.5" />
     <!-- Required by the SDK to compile the WinForms .resx files that hold binary resources. -->
     <PackageVersion Include="System.Resources.Extensions" Version="8.0.0" />
+    <PackageVersion Include="System.Management" Version="8.0.0" />
+    <PackageVersion Include="System.IO.Ports" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup Label="GUI (replaces the vendored External/OxyPlot sources)">

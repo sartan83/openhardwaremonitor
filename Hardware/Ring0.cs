@@ -202,7 +202,7 @@ namespace OpenHardwareMonitor.Hardware {
         isaBusMutex = new Mutex(false, isaMutexName);
       } catch (UnauthorizedAccessException) {
         try {
-          isaBusMutex = Mutex.OpenExisting(isaMutexName, MutexRights.Synchronize);
+          isaBusMutex = OpenExistingMutex(isaMutexName);
         } catch { }
       }
 
@@ -211,9 +211,17 @@ namespace OpenHardwareMonitor.Hardware {
         pciBusMutex = new Mutex(false, pciMutexName);
       } catch (UnauthorizedAccessException) {
         try {
-          pciBusMutex = Mutex.OpenExisting(pciMutexName, MutexRights.Synchronize);
+          pciBusMutex = OpenExistingMutex(pciMutexName);
         } catch { }
       }
+    }
+
+    private static Mutex OpenExistingMutex(string name) {
+#if NET48
+      return Mutex.OpenExisting(name, MutexRights.Synchronize);
+#else
+      return Mutex.OpenExisting(name);
+#endif
     }
 
     public static bool IsOpen {
