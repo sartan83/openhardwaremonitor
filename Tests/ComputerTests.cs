@@ -38,7 +38,7 @@ namespace OpenHardwareMonitor.Tests {
 
       public void VisitSensor(ISensor sensor) {
         Sensors.Add(sensor);
-        sensor.Accept(this);
+        sensor.Traverse(this);
       }
 
       public void VisitParameter(IParameter parameter) {
