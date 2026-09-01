@@ -11,7 +11,6 @@
 using System;
 using System.IO;
 using System.Runtime.InteropServices;
-using System.Security.AccessControl;
 using Microsoft.Win32.SafeHandles;
 
 namespace OpenHardwareMonitor.Hardware {
@@ -68,14 +67,29 @@ namespace OpenHardwareMonitor.Hardware {
       try {
         // restrict the driver access to system (SY) and builtin admins (BA)
         // TODO: replace with a call to IoCreateDeviceSecure in the driver
-        FileSecurity fileSecurity = File.GetAccessControl(@"\\.\" + id);
-        fileSecurity.SetSecurityDescriptorSddlForm(
+        SetSecurityDescriptor(@"\\.\" + id,
           "O:BAG:SYD:(A;;FA;;;SY)(A;;FA;;;BA)");
-        File.SetAccessControl(@"\\.\" + id, fileSecurity);
       } catch { }
 
       errorMessage = null;
       return true;
+    }
+
+    private static void SetSecurityDescriptor(string fileName, string sddl) {
+      IntPtr securityDescriptor;
+      if (!NativeMethods.ConvertStringSecurityDescriptorToSecurityDescriptor(
+        sddl, SDDL_REVISION_1, out securityDescriptor, IntPtr.Zero))
+      {
+        return;
+      }
+
+      try {
+        NativeMethods.SetFileSecurity(fileName,
+          OWNER_SECURITY_INFORMATION | GROUP_SECURITY_INFORMATION |
+          DACL_SECURITY_INFORMATION, securityDescriptor);
+      } finally {
+        NativeMethods.LocalFree(securityDescriptor);
+      }
     }
 
     public bool Open() {
@@ -230,6 +244,12 @@ namespace OpenHardwareMonitor.Hardware {
       FILE_ATTRIBUTE_NORMAL = 0x80
     }
 
+    private const uint
+      SDDL_REVISION_1 = 1,
+      OWNER_SECURITY_INFORMATION = 0x00000001,
+      GROUP_SECURITY_INFORMATION = 0x00000002,
+      DACL_SECURITY_INFORMATION = 0x00000004;
+
     private const int
       ERROR_SERVICE_EXISTS = unchecked((int)0x80070431),
       ERROR_SERVICE_ALREADY_RUNNING = unchecked((int)0x80070420);
@@ -277,6 +297,29 @@ namespace OpenHardwareMonitor.Hardware {
       public static extern bool ControlService(IntPtr hService,
         ServiceControl dwControl, ref ServiceStatus lpServiceStatus);
 
+      [DllImport(ADVAPI, CallingConvention = CallingConvention.Winapi,
+        CharSet = CharSet.Unicode, EntryPoint =
+        "ConvertStringSecurityDescriptorToSecurityDescriptorW",
+        SetLastError = true)]
+      [return: MarshalAs(UnmanagedType.Bool)]
+      public static extern bool 
+        ConvertStringSecurityDescriptorToSecurityDescriptor(
+        string stringSecurityDescriptor, uint stringSDRevision,
+        out IntPtr securityDescriptor, IntPtr securityDescriptorSize);
+
+      [DllImport(ADVAPI, CallingConvention = CallingConvention.Winapi,
+        CharSet = CharSet.Unicode, EntryPoint = "SetFileSecurityW",
+        SetLastError = true)]
+      [return: MarshalAs(UnmanagedType.Bool)]
+      public static extern bool SetFileSecurity(string fileName,
+        uint securityInformation, IntPtr securityDescriptor);
+
+      [DllImport(KERNEL, CallingConvention = CallingConvention.Winapi)]
+      public static extern IntPtr LocalFree(IntPtr hMem);
+
+      // The WinRing0 ioctls take differently shaped structures, so the buffers
+      // stay weakly typed.
+#pragma warning disable CS0618 // UnmanagedType.AsAny is obsolete
       [DllImport(KERNEL, CallingConvention = CallingConvention.Winapi)]
       public static extern bool DeviceIoControl(SafeFileHandle device,
         IOControlCode ioControlCode, 
@@ -284,6 +327,7 @@ namespace OpenHardwareMonitor.Hardware {
         uint inBufferSize,
         [MarshalAs(UnmanagedType.AsAny)] [Out] object outBuffer,
         uint nOutBufferSize, out uint bytesReturned, IntPtr overlapped);
+#pragma warning restore CS0618
 
       [DllImport(KERNEL, CallingConvention = CallingConvention.Winapi, 
         SetLastError = true)]

@@ -344,6 +344,9 @@ namespace OpenHardwareMonitor.Hardware.HDD {
 
     public string[] GetLogicalDrives(int driveIndex) {
       List<string> list = new List<string>();
+      if (!System.OperatingSystem.IsWindows())
+        return list.ToArray();
+
       try {
         using (ManagementObjectSearcher s = new ManagementObjectSearcher(
             "root\\CIMV2",

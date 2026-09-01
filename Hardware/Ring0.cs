@@ -20,6 +20,7 @@ namespace OpenHardwareMonitor.Hardware {
   internal static class Ring0 {
 
     private static KernelDriver driver;
+    private static LinuxRing0 linuxRing0;
     private static string fileName;
     private static Mutex isaBusMutex;
     private static Mutex pciBusMutex;
@@ -129,9 +130,14 @@ namespace OpenHardwareMonitor.Hardware {
     }
 
     public static void Open() {
-      // no implementation for unix systems
-      if (OperatingSystem.IsUnix)
-        return;  
+      if (OperatingSystem.IsUnix) {
+        if (linuxRing0 != null)
+          return;
+
+        report.Length = 0;
+        linuxRing0 = LinuxRing0.TryOpen(report);
+        return;
+      }
       
       if (driver != null)
         return;
@@ -202,7 +208,7 @@ namespace OpenHardwareMonitor.Hardware {
         isaBusMutex = new Mutex(false, isaMutexName);
       } catch (UnauthorizedAccessException) {
         try {
-          isaBusMutex = Mutex.OpenExisting(isaMutexName, MutexRights.Synchronize);
+          isaBusMutex = Mutex.OpenExisting(isaMutexName);
         } catch { }
       }
 
@@ -211,16 +217,21 @@ namespace OpenHardwareMonitor.Hardware {
         pciBusMutex = new Mutex(false, pciMutexName);
       } catch (UnauthorizedAccessException) {
         try {
-          pciBusMutex = Mutex.OpenExisting(pciMutexName, MutexRights.Synchronize);
+          pciBusMutex = Mutex.OpenExisting(pciMutexName);
         } catch { }
       }
     }
 
     public static bool IsOpen {
-      get { return driver != null; }
+      get { return driver != null || linuxRing0 != null; }
     }
 
     public static void Close() {
+      if (linuxRing0 != null) {
+        linuxRing0.Dispose();
+        linuxRing0 = null;
+      }
+
       if (driver == null)
         return;
 
@@ -297,6 +308,9 @@ namespace OpenHardwareMonitor.Hardware {
     }
 
     public static bool Rdmsr(uint index, out uint eax, out uint edx) {
+      if (linuxRing0 != null)
+        return linuxRing0.Rdmsr(index, out eax, out edx);
+
       if (driver == null) {
         eax = 0;
         edx = 0;
@@ -330,6 +344,9 @@ namespace OpenHardwareMonitor.Hardware {
     }
 
     public static bool Wrmsr(uint index, uint eax, uint edx) {
+      if (linuxRing0 != null)
+        return linuxRing0.Wrmsr(index, eax, edx);
+
       if (driver == null)
         return false;
 
@@ -341,6 +358,9 @@ namespace OpenHardwareMonitor.Hardware {
     }
 
     public static byte ReadIoPort(uint port) {
+      if (linuxRing0 != null)
+        return linuxRing0.ReadIoPort(port);
+
       if (driver == null)
         return 0;
 
@@ -357,6 +377,11 @@ namespace OpenHardwareMonitor.Hardware {
     }
 
     public static void WriteIoPort(uint port, byte value) {
+      if (linuxRing0 != null) {
+        linuxRing0.WriteIoPort(port, value);
+        return;
+      }
+
       if (driver == null)
         return;
 
@@ -383,7 +408,15 @@ namespace OpenHardwareMonitor.Hardware {
     public static bool ReadPciConfig(uint pciAddress, uint regAddress, 
       out uint value) 
     {
-      if (driver == null || (regAddress & 3) != 0) {
+      if ((regAddress & 3) != 0) {
+        value = 0;
+        return false;
+      }
+
+      if (linuxRing0 != null)
+        return linuxRing0.ReadPciConfig(pciAddress, regAddress, out value);
+
+      if (driver == null) {
         value = 0;
         return false;
       }
@@ -407,7 +440,13 @@ namespace OpenHardwareMonitor.Hardware {
     public static bool WritePciConfig(uint pciAddress, uint regAddress, 
       uint value) 
     {
-      if (driver == null || (regAddress & 3) != 0)
+      if ((regAddress & 3) != 0)
+        return false;
+
+      if (linuxRing0 != null)
+        return linuxRing0.WritePciConfig(pciAddress, regAddress, value);
+
+      if (driver == null)
         return false;
 
       WritePciConfigInput input = new WritePciConfigInput();

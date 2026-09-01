@@ -43,6 +43,9 @@ namespace OpenHardwareMonitor.Hardware.Heatmaster {
 
     private static string[] GetRegistryPortNames() {
       List<string> result = new List<string>();
+      if (!System.OperatingSystem.IsWindows())
+        return result.ToArray();
+
       string[] paths = { "", "&MI_00" };
       try {
         foreach (string path in paths) {

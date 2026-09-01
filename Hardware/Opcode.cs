@@ -10,7 +10,6 @@
 
 using System;
 using System.Runtime.InteropServices;
-using System.Reflection;
 
 namespace OpenHardwareMonitor.Hardware {
   internal static class Opcode {
@@ -37,26 +36,16 @@ namespace OpenHardwareMonitor.Hardware {
       size = (ulong)(rdtscCode.Length + cpuidCode.Length);
 
       if (OperatingSystem.IsUnix) { // Unix   
-        Assembly assembly = 
-          Assembly.Load("Mono.Posix, Version=2.0.0.0, Culture=neutral, " +
-          "PublicKeyToken=0738eb9f132ed756");
+        codeBuffer = NativeMethods.mmap(IntPtr.Zero, (UIntPtr)size,
+          PROT_READ | PROT_WRITE | PROT_EXEC, MAP_PRIVATE | MAP_ANONYMOUS,
+          -1, IntPtr.Zero);
 
-        Type syscall = assembly.GetType("Mono.Unix.Native.Syscall");
-        MethodInfo mmap = syscall.GetMethod("mmap");
-
-        Type mmapProts = assembly.GetType("Mono.Unix.Native.MmapProts");
-        object mmapProtsParam = Enum.ToObject(mmapProts,
-          (int)mmapProts.GetField("PROT_READ").GetValue(null) |
-          (int)mmapProts.GetField("PROT_WRITE").GetValue(null) |
-          (int)mmapProts.GetField("PROT_EXEC").GetValue(null));
-
-        Type mmapFlags = assembly.GetType("Mono.Unix.Native.MmapFlags");
-        object mmapFlagsParam = Enum.ToObject(mmapFlags,
-          (int)mmapFlags.GetField("MAP_ANONYMOUS").GetValue(null) |
-          (int)mmapFlags.GetField("MAP_PRIVATE").GetValue(null));
-        
-        codeBuffer = (IntPtr)mmap.Invoke(null, new object[] { IntPtr.Zero, 
-          size, mmapProtsParam, mmapFlagsParam, -1, 0 });        
+        if (codeBuffer == MAP_FAILED) {
+          codeBuffer = IntPtr.Zero;
+          throw new InvalidOperationException(
+            "Could not map executable memory (errno " +
+            Marshal.GetLastWin32Error() + ").");
+        }
       } else { // Windows
         codeBuffer = NativeMethods.VirtualAlloc(IntPtr.Zero,
           (UIntPtr)size, AllocationType.COMMIT | AllocationType.RESERVE, 
@@ -79,19 +68,18 @@ namespace OpenHardwareMonitor.Hardware {
       Rdtsc = null;
       Cpuid = null;
       
+      if (codeBuffer == IntPtr.Zero)
+        return;
+
       if (OperatingSystem.IsUnix) { // Unix
-        Assembly assembly =
-          Assembly.Load("Mono.Posix, Version=2.0.0.0, Culture=neutral, " +
-          "PublicKeyToken=0738eb9f132ed756");
-
-        Type syscall = assembly.GetType("Mono.Unix.Native.Syscall");
-        MethodInfo munmap = syscall.GetMethod("munmap");
-        munmap.Invoke(null, new object[] { codeBuffer, size });
-
+        NativeMethods.munmap(codeBuffer, (UIntPtr)size);
       } else { // Windows
         NativeMethods.VirtualFree(codeBuffer, UIntPtr.Zero, 
           FreeType.RELEASE);        
       }
+
+      codeBuffer = IntPtr.Zero;
+      size = 0;
     }
 
     [UnmanagedFunctionPointer(CallingConvention.StdCall)]
@@ -245,8 +233,25 @@ namespace OpenHardwareMonitor.Hardware {
       RELEASE = 0x8000
     }
 
+    private const int PROT_READ = 0x1;
+    private const int PROT_WRITE = 0x2;
+    private const int PROT_EXEC = 0x4;
+    private const int MAP_PRIVATE = 0x2;
+    // MAP_ANONYMOUS is not part of POSIX and differs between kernels.
+    private static readonly int MAP_ANONYMOUS =
+      RuntimeInformation.IsOSPlatform(OSPlatform.Linux) ? 0x20 : 0x1000;
+    private static readonly IntPtr MAP_FAILED = new IntPtr(-1);
+
     private static class NativeMethods {      
       private const string KERNEL = "kernel32.dll";
+      private const string LIBC = "libc";
+
+      [DllImport(LIBC, SetLastError = true)]
+      public static extern IntPtr mmap(IntPtr addr, UIntPtr length, int prot,
+        int flags, int fd, IntPtr offset);
+
+      [DllImport(LIBC, SetLastError = true)]
+      public static extern int munmap(IntPtr addr, UIntPtr length);
 
       [DllImport(KERNEL, CallingConvention = CallingConvention.Winapi)]
       public static extern IntPtr VirtualAlloc(IntPtr lpAddress, UIntPtr dwSize,
