@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      # The WinForms application and the WinForms parts of External/ only build on
+      # Windows; Linux builds the cross-platform library, console host and tests.
+      - name: Build (Windows)
+        if: runner.os == 'Windows'
+        run: dotnet build OpenHardwareMonitor.sln -c Release
+
+      - name: Build (Linux)
+        if: runner.os == 'Linux'
+        run: dotnet build OpenHardwareMonitor.Linux.slnf -c Release
+
+      - name: Test
+        run: dotnet test Tests/OpenHardwareMonitor.Tests.csproj -c Release --no-build --logger "trx;LogFileName=test-results.trx"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results-${{ matrix.os }}
+          path: '**/*.trx'
+          if-no-files-found: ignore
