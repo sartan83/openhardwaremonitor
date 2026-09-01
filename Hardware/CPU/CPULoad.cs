@@ -9,6 +9,8 @@
 */
 
 using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Runtime.InteropServices;
 
 namespace OpenHardwareMonitor.Hardware.CPU {
@@ -43,7 +45,77 @@ namespace OpenHardwareMonitor.Hardware.CPU {
 
     private readonly bool available;
 
-    private static bool GetTimes(out long[] idle, out long[] total) {      
+    private const string PROC_STAT = "/proc/stat";
+
+    private const long TICKS_PER_JIFFY = 100000;
+
+    private static bool GetTimes(out long[] idle, out long[] total) {
+      if (OperatingSystem.IsWindows)
+        return GetWindowsTimes(out idle, out total);
+
+      if (OperatingSystem.IsLinux)
+        return GetLinuxTimes(out idle, out total);
+
+      idle = null;
+      total = null;
+      return false;
+    }
+
+    private static bool GetLinuxTimes(out long[] idle, out long[] total) {
+      idle = null;
+      total = null;
+
+      string[] lines;
+      try {
+        lines = File.ReadAllLines(PROC_STAT);
+      } catch (IOException) {
+        return false;
+      } catch (UnauthorizedAccessException) {
+        return false;
+      }
+
+      List<long> idleTimes = new List<long>();
+      List<long> totalTimes = new List<long>();
+
+      foreach (string line in lines) {
+        if (!line.StartsWith("cpu", StringComparison.Ordinal))
+          continue;
+
+        string[] fields = line.Split(
+          new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+
+        // the aggregate "cpu" line has no processor number
+        if (fields[0].Length <= 3)
+          continue;
+
+        long processorIdle = 0;
+        long processorTotal = 0;
+        for (int i = 1; i < fields.Length && i <= 8; i++) {
+          long value;
+          if (!long.TryParse(fields[i], out value))
+            return false;
+
+          value *= TICKS_PER_JIFFY;
+          processorTotal += value;
+
+          // idle and iowait
+          if (i == 4 || i == 5)
+            processorIdle += value;
+        }
+
+        idleTimes.Add(processorIdle);
+        totalTimes.Add(processorTotal);
+      }
+
+      if (idleTimes.Count == 0)
+        return false;
+
+      idle = idleTimes.ToArray();
+      total = totalTimes.ToArray();
+      return true;
+    }
+
+    private static bool GetWindowsTimes(out long[] idle, out long[] total) {
       SystemProcessorPerformanceInformation[] informations = new
         SystemProcessorPerformanceInformation[64];
 

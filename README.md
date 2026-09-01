@@ -62,6 +62,7 @@ normally require root:
 | PCI configuration (memory controller, chipset) | `/sys/bus/pci/devices/0000:<bus>:<dev>.<fn>/config` | root only |
 | ISA I/O ports (super I/O chips) | `/dev/port` | root only |
 | lm-sensors (mainboard, fans) | `/sys/class/hwmon/` | readable without root on most distributions |
+| CPU load | `/proc/stat` | no privileges required |
 
 ```sh
 sudo modprobe msr
@@ -71,9 +72,10 @@ sudo dotnet run --project Console/OpenHardwareMonitor.Console.csproj -- --port 8
 ### Known limitations on Linux
 
 * Without root or without the `msr` module the low-level backend stays closed.
-  Enumeration still succeeds and the remaining sensors (hwmon, disks where
-  readable) are reported; MSR/PCI-based sensors are simply missing. Nothing
-  throws in that situation.
+  Enumeration still succeeds and the remaining sensors (CPU load from
+  `/proc/stat`, hwmon, disks where readable) are reported; MSR/PCI-based
+  sensors (temperature, clocks, power) are simply missing. Nothing throws in
+  that situation.
 * `Hardware/LinuxRing0.cs` implements MSR read/write, PCI configuration
   read/write and `/dev/port` access. The WinRing0 kernel driver
   (`Hardware/KernelDriver.cs`) and the embedded `WinRing0*.sys` drivers remain
