@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>net8.0-windows</TargetFramework>
     <OutputType>Library</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>Aga.Controls</AssemblyName>
     <RootNamespace>Aga.Controls</RootNamespace>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
@@ -13,13 +14,6 @@
     <!-- Never part of the build in the original project file. -->
     <Compile Remove="Tree/ColumnCollection.cs" />
     <Compile Remove="Tree/NativeMethods.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="System.Data" />
-    <Reference Include="System.Design" />
-    <Reference Include="System.Drawing" />
-    <Reference Include="System.Windows.Forms" />
   </ItemGroup>
 
 </Project>

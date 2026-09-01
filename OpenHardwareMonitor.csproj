@@ -1,8 +1,12 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <SupportedOSPlatformVersion>7.0</SupportedOSPlatformVersion>
+    <!-- The high DPI mode is declared in Resources/app.manifest. -->
+    <NoWarn>$(NoWarn);WFAC010</NoWarn>
     <OutputType>WinExe</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>OpenHardwareMonitor</AssemblyName>
     <RootNamespace>OpenHardwareMonitor</RootNamespace>
     <StartupObject>OpenHardwareMonitor.Program</StartupObject>
@@ -16,17 +20,16 @@
   <ItemGroup>
     <Compile Include="Program.cs" />
     <Compile Include="GUI/**/*.cs" />
-    <Compile Include="Utilities/**/*.cs" />
-    <Compile Include="WMI/**/*.cs" />
+    <!-- The cross-platform utilities are compiled into OpenHardwareMonitorLib. -->
+    <Compile Include="Utilities/EmbeddedResources.cs" />
+    <Compile Include="Utilities/HttpServer.cs" />
+    <Compile Include="Utilities/IconFactory.cs" />
     <Compile Include="Properties/AssemblyInfo.cs" />
     <Compile Include="Properties/AssemblyVersion.cs" />
   </ItemGroup>
 
   <ItemGroup>
-    <Reference Include="System.Configuration.Install" />
-    <Reference Include="System.Drawing" />
-    <Reference Include="System.Management" />
-    <Reference Include="System.Windows.Forms" />
+    <PackageReference Include="System.Management" Version="8.0.0" />
   </ItemGroup>
 
   <ItemGroup>

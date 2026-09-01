@@ -225,21 +225,6 @@ namespace OpenHardwareMonitor.GUI {
       }
     }
 
-    public ContextMenu ContextMenu {
-      get {
-        if (genericNotifyIcon != null)
-          return genericNotifyIcon.ContextMenu;
-        else
-          return windowsNotifyIcon.ContextMenu;
-      }
-      set {
-        if (genericNotifyIcon != null)
-          genericNotifyIcon.ContextMenu = value;
-        else
-          windowsNotifyIcon.ContextMenu = value;
-      }
-    }
-
     public ContextMenuStrip ContextMenuStrip {
       get {
         if (genericNotifyIcon != null)
@@ -349,7 +334,6 @@ namespace OpenHardwareMonitor.GUI {
       public string BalloonTipText { get; set; }
       public ToolTipIcon BalloonTipIcon { get; set; }
       public string BalloonTipTitle { get; set; }
-      public ContextMenu ContextMenu { get; set; }
       public ContextMenuStrip ContextMenuStrip { get; set; }
       public object Tag { get; set; }
 
@@ -419,7 +403,6 @@ namespace OpenHardwareMonitor.GUI {
             UpdateNotifyIcon(false);
             window.DestroyHandle();
             window = null;
-            ContextMenu = null;
             ContextMenuStrip = null;
           }
         } else {
@@ -465,7 +448,7 @@ namespace OpenHardwareMonitor.GUI {
       }
 
       private void ShowContextMenu() {
-        if (ContextMenu == null && ContextMenuStrip == null)
+        if (ContextMenuStrip == null)
           return;
 
         NativeMethods.Point p = new NativeMethods.Point();
@@ -473,27 +456,10 @@ namespace OpenHardwareMonitor.GUI {
         NativeMethods.SetForegroundWindow(
           new HandleRef(window, window.Handle));
 
-        if (ContextMenu != null) {
-          ContextMenu.GetType().InvokeMember("OnPopup",
-            BindingFlags.NonPublic | BindingFlags.InvokeMethod |
-            BindingFlags.Instance, null, ContextMenu,
-            new Object[] { System.EventArgs.Empty });
+        ContextMenuStrip.Show(new Point(p.x, p.y));
 
-          NativeMethods.TrackPopupMenuEx(
-            new HandleRef(ContextMenu, ContextMenu.Handle), 72,
-            p.x, p.y, new HandleRef(window, window.Handle),
-            IntPtr.Zero);
-
-          NativeMethods.PostMessage(
-            new HandleRef(window, window.Handle), WM_NULL, 0, 0);
-          return;
-        }
-
-        if (ContextMenuStrip != null)
-          ContextMenuStrip.GetType().InvokeMember("ShowInTaskbar",
-            BindingFlags.NonPublic | BindingFlags.InvokeMethod |
-            BindingFlags.Instance, null, ContextMenuStrip,
-            new Object[] { p.x, p.y });
+        NativeMethods.PostMessage(
+          new HandleRef(window, window.Handle), WM_NULL, 0, 0);
       }
 
       private void UpdateNotifyIcon(bool showNotifyIcon) {
@@ -588,13 +554,6 @@ namespace OpenHardwareMonitor.GUI {
       }
 
       private void ProcessInitMenuPopup(ref Message message) {
-        if (ContextMenu != null &&
-          (bool)ContextMenu.GetType().InvokeMember("ProcessInitMenuPopup",
-            BindingFlags.NonPublic | BindingFlags.InvokeMethod |
-            BindingFlags.Instance, null, ContextMenu,
-            new Object[] { message.WParam })) {
-          return;
-        }
         window.DefWndProc(ref message);
       }
 
@@ -634,7 +593,7 @@ namespace OpenHardwareMonitor.GUI {
                 ProcessMouseDown(ref message, MouseButtons.Right, false);
                 return;
               case WM_RBUTTONUP:
-                if (ContextMenu != null || ContextMenuStrip != null)
+                if (ContextMenuStrip != null)
                   ShowContextMenu();
                 ProcessMouseUp(ref message, MouseButtons.Right);
                 return;

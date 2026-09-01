@@ -25,3 +25,5 @@ using System.Runtime.InteropServices;
 [assembly: ComVisible(false)]
 
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]

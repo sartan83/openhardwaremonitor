@@ -14,3 +14,5 @@ using System.Security.Permissions;
 [assembly: AssemblyVersion("1.7.0.0")]
 
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
+[assembly: System.Runtime.Versioning.SupportedOSPlatform("windows")]

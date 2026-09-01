@@ -13,6 +13,10 @@
   <ItemGroup>
     <Compile Include="Collections/**/*.cs" />
     <Compile Include="Hardware/**/*.cs" />
+    <!-- Cross-platform utilities, shared by the WinForms app and the console host. -->
+    <Compile Include="Utilities/HttpUtility.cs" />
+    <Compile Include="Utilities/Logger.cs" />
+    <Compile Include="Utilities/PersistentSettings.cs" />
     <Compile Include="Properties/AssemblyLibInfo.cs" />
     <Compile Include="Properties/AssemblyVersion.cs" />
   </ItemGroup>

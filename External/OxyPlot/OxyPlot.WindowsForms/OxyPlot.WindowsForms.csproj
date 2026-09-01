@@ -1,8 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>net8.0-windows</TargetFramework>
     <OutputType>Library</OutputType>
+    <UseWindowsForms>true</UseWindowsForms>
     <AssemblyName>OxyPlot.WindowsForms</AssemblyName>
     <RootNamespace>OxyPlot.WindowsForms</RootNamespace>
     <NoWarn>$(NoWarn);CS0618;CS1591</NoWarn>
@@ -15,11 +16,6 @@
 
   <ItemGroup>
     <Compile Include="../GlobalAssemblyInfo.cs" Link="Properties/GlobalAssemblyInfo.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="System.Drawing" />
-    <Reference Include="System.Windows.Forms" />
   </ItemGroup>
 
   <ItemGroup>

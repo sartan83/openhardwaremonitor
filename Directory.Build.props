@@ -9,6 +9,8 @@
     <Deterministic>true</Deterministic>
     <ProduceReferenceAssembly>false</ProduceReferenceAssembly>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- Allows building (not running) the net8.0-windows projects on Linux. -->
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
     <!-- OpenHardwareMonitorLib.csproj and OpenHardwareMonitor.csproj share the
          repository root, so intermediate and output paths must be per project. -->
     <BaseIntermediateOutputPath>$(MSBuildProjectDirectory)/obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>

@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFramework>net48</TargetFramework>
+    <TargetFramework>net8.0</TargetFramework>
     <OutputType>Library</OutputType>
     <AssemblyName>OxyPlot</AssemblyName>
     <RootNamespace>OxyPlot</RootNamespace>
@@ -36,10 +36,6 @@
 
   <ItemGroup>
     <Compile Include="../GlobalAssemblyInfo.cs" Link="Properties/GlobalAssemblyInfo.cs" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Reference Include="System.Xml" />
   </ItemGroup>
 
 </Project>
