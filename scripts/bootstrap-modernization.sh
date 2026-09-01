@@ -59,11 +59,22 @@ ok()    { printf '    %s%s%s\n' "$GREEN" "$*" "$RESET"; }
 warn()  { printf '    %s%s%s\n' "$YELLOW" "warning: $*" "$RESET"; }
 die()   {
   printf '\n%serror: %s%s\n' "$RED" "$*" "$RESET" >&2
-  if [ -n "${ORIGINAL_BRANCH:-}" ]; then
-    printf '%sthe repository is left on branch %s; run "git switch %s" once you are done inspecting it%s\n' \
-      "$YELLOW" "$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" "$ORIGINAL_BRANCH" "$RESET" >&2
+  if [ -n "${ORIGINAL_REF:-}" ]; then
+    printf '%sthe repository is left on %s; run "git switch %s" once you are done inspecting it%s\n' \
+      "$YELLOW" "$(git rev-parse --abbrev-ref HEAD 2>/dev/null)" "$ORIGINAL_REF" "$RESET" >&2
   fi
   exit 1
+}
+
+restore_original_checkout() {
+  # ORIGINAL_BRANCH is empty when the script started from a detached HEAD; that checkout
+  # is restored by detaching again at the commit the run started on.
+  if [ -n "$ORIGINAL_BRANCH" ]; then
+    git switch "$ORIGINAL_BRANCH" >/dev/null 2>&1 || warn "could not switch back to $ORIGINAL_BRANCH"
+  else
+    git switch --detach "$ORIGINAL_COMMIT" >/dev/null 2>&1 ||
+      warn "could not detach back at $(git rev-parse --short "$ORIGINAL_COMMIT")"
+  fi
 }
 
 usage() {
@@ -130,15 +141,31 @@ sln_remove_if_present() {
   fi
 }
 
-commit_all() {
-  # commit_all <message>
-  git add -A
+commit_paths() {
+  # commit_paths <message> <path>...
+  #
+  # Only the paths the current phase produced are staged, so unrelated work in the tree
+  # (untracked files, or tracked edits allowed by --allow-dirty) is never swept into a
+  # generated commit and never carried across branches.
+  local message="$1"; shift
+  local pathspecs=() path
+  for path in "$@"; do
+    # a path this run deleted is gone from the worktree but still has to be staged
+    if [ -e "$path" ] || git ls-files --error-unmatch -- "$path" >/dev/null 2>&1; then
+      pathspecs+=("$path")
+    fi
+  done
+  if [ "${#pathspecs[@]}" -eq 0 ]; then
+    info "nothing to commit"
+    return 1
+  fi
+  git add -A -- "${pathspecs[@]}"
   if git diff --cached --quiet; then
     info "nothing to commit"
     return 1
   fi
-  git commit -q -m "$1"
-  ok "committed $(git rev-parse --short HEAD)  $1"
+  git commit -q -m "$message"
+  ok "committed $(git rev-parse --short HEAD)  $message"
   return 0
 }
 
@@ -162,9 +189,12 @@ if [ "$ALLOW_DIRTY" -eq 0 ] && [ -n "$(git status --porcelain --untracked-files=
   die "working tree has uncommitted changes; commit or stash them first (or pass --allow-dirty)"
 fi
 
-ORIGINAL_BRANCH="$(git rev-parse --abbrev-ref HEAD)"
+# empty for a detached HEAD, which is restored by commit instead of by name
+ORIGINAL_BRANCH="$(git symbolic-ref --quiet --short HEAD || true)"
+ORIGINAL_COMMIT="$(git rev-parse HEAD)"
+ORIGINAL_REF="${ORIGINAL_BRANCH:-$ORIGINAL_COMMIT}"
 info "repository       $REPO_ROOT"
-info "current branch   $ORIGINAL_BRANCH"
+info "current checkout ${ORIGINAL_BRANCH:-detached at $(git rev-parse --short HEAD)}"
 info ".NET SDK         $(dotnet --version)"
 
 # --------------------------------------------------------------------------------------
@@ -178,7 +208,7 @@ if git show-ref --verify --quiet "refs/heads/$BASE_BRANCH"; then
   info "reusing existing branch $BASE_BRANCH"
 else
   git switch -c "$BASE_BRANCH" >/dev/null 2>&1 || die "could not create $BASE_BRANCH"
-  ok "created branch $BASE_BRANCH off $ORIGINAL_BRANCH"
+  ok "created branch $BASE_BRANCH off $ORIGINAL_REF"
 fi
 
 step "Part 1.1 - SDK-style project files"
@@ -282,6 +312,7 @@ soft_fail() {
     die "$1"
   fi
   warn "$1 (not fatal on this platform; CI runs the full build on windows-latest)"
+  warn "verification is now partial: the branches this run produces are marked unverified and must not be pushed until a Windows run of this script reports \"ok\" (use --strict to make this fatal)"
   VERIFY_STATUS="partial"
 }
 
@@ -316,8 +347,26 @@ fi
 
 step "Part 1 - commit"
 
+# every path Part 1 writes, deletes or converts
+BASE_PATHS=(
+  "$SOLUTION"
+  Directory.Build.props
+  Directory.Packages.props
+  OpenHardwareMonitor.csproj
+  OpenHardwareMonitorLib.csproj
+  Program.cs
+  GUI/PlotPanel.cs
+  External/Aga.Controls
+  External/OxyPlot
+  .gitignore
+  .github/workflows/ci.yml
+  docs/tracks/OWNERSHIP.md
+  "$CONTRACTS_DIR"
+  "$CONTRACTS_TESTS_DIR"
+)
+
 BASE_COMMIT_CREATED=0
-if commit_all "Modernize build: SDK-style projects, central packages, contracts, CI"; then
+if commit_paths "Modernize build: SDK-style projects, central packages, contracts, CI" "${BASE_PATHS[@]}"; then
   BASE_COMMIT_CREATED=1
 fi
 BASE_COMMIT="$(git rev-parse HEAD)"
@@ -339,6 +388,18 @@ scaffold_track() {
     git switch "$branch" >/dev/null 2>&1 || die "could not switch to $branch"
     existed=1
     info "branch $branch already exists, refreshing its skeleton"
+    # A rerun that advanced the base would otherwise leave the track branch on the old
+    # history, missing every new shared change; replay its own commits onto the base.
+    if ! git merge-base --is-ancestor "$BASE_COMMIT" HEAD; then
+      info "rebasing $branch onto the current base $(git rev-parse --short "$BASE_COMMIT")"
+      if git rebase --quiet "$BASE_COMMIT" > "/tmp/ohm-rebase-$id.log" 2>&1; then
+        ok "rebased $branch, its own commits preserved"
+      else
+        git rebase --abort >/dev/null 2>&1 || true
+        tail -n 15 "/tmp/ohm-rebase-$id.log" | sed 's/^/    /'
+        die "Track $id conflicts with the updated base and was left untouched; rebase $branch by hand (log: /tmp/ohm-rebase-$id.log)"
+      fi
+    fi
   else
     git switch -c "$branch" "$BASE_COMMIT" >/dev/null 2>&1 || die "could not create $branch"
     ok "created branch $branch off $(git rev-parse --short "$BASE_COMMIT")"
@@ -369,7 +430,13 @@ scaffold_track() {
     *) die "unknown track template: $template" ;;
   esac
 
-  if commit_all "Track $id ($title): skeleton and ownership boundary"; then
+  local -a track_paths=("$SOLUTION")
+  case "$template" in
+    doc:*)  track_paths+=("docs/tracks/${template#doc:}") ;;
+    proj:*) track_paths+=("$projdir") ;;
+  esac
+
+  if commit_paths "Track $id ($title): skeleton and ownership boundary" "${track_paths[@]}"; then
     status="$([ "$existed" -eq 1 ] && echo updated || echo created)"
   else
     status="$([ "$existed" -eq 1 ] && echo unchanged || echo created)"
@@ -386,7 +453,7 @@ if [ "$RUN_TRACKS" -eq 1 ]; then
   done
 fi
 
-git switch "$ORIGINAL_BRANCH" >/dev/null 2>&1 || warn "could not switch back to $ORIGINAL_BRANCH"
+restore_original_checkout
 
 # --------------------------------------------------------------------------------------
 # Summary
@@ -415,14 +482,27 @@ if [ "$RUN_TRACKS" -eq 1 ]; then
   done
   printf '\n  Ownership is disjoint: no two branches touch the same file, and every package\n'
   printf '  version is already pinned centrally, so the six teams can start in parallel now.\n'
+  if [ "$VERIFY_STATUS" != "ok" ]; then
+    printf '  %sUNVERIFIED: verification is "%s", so these branches are local drafts only.%s\n' "$YELLOW" "$VERIFY_STATUS" "$RESET"
+  fi
 fi
 
 printf '\n%sNext%s\n' "$BOLD" "$RESET"
-printf '  git push -u origin %s\n' "$BASE_BRANCH"
-if [ "$RUN_TRACKS" -eq 1 ]; then
-  for entry in "${TRACK_STATUS[@]}"; do
-    IFS='|' read -r id branch _owns _todo _status <<< "$entry"
-    printf '  git push -u origin %s\n' "$branch"
-  done
+if [ "$VERIFY_STATUS" = "ok" ]; then
+  printf '  git push -u origin %s\n' "$BASE_BRANCH"
+  if [ "$RUN_TRACKS" -eq 1 ]; then
+    for entry in "${TRACK_STATUS[@]}"; do
+      IFS='|' read -r id branch _owns _todo _status <<< "$entry"
+      printf '  git push -u origin %s\n' "$branch"
+    done
+  fi
+else
+  printf '  %sverification is "%s": the branches above are not ready to push.%s\n' "$YELLOW" "$VERIFY_STATUS" "$RESET"
+  if [ "$VERIFY_STATUS" = "partial" ]; then
+    printf '  The net48 build or the contract tests did not pass here. Re-run with --strict on\n'
+    printf '  windows-latest and push only once it reports "ok".\n'
+  else
+    printf '  Re-run without --skip-verify before pushing.\n'
+  fi
 fi
-printf '\n  (back on %s)\n\n' "$(git rev-parse --abbrev-ref HEAD)"
+printf '\n  (back on %s)\n\n' "${ORIGINAL_BRANCH:-detached HEAD at $(git rev-parse --short HEAD)}"
