@@ -11,8 +11,9 @@
 using OpenHardwareMonitor.Utilities;
 using System;
 using System.IO;
-using System.Net;
+using System.Net.Http;
 using System.Text;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 
 namespace OpenHardwareMonitor.GUI {
@@ -51,11 +52,6 @@ namespace OpenHardwareMonitor.GUI {
     private void sendButton_Click(object sender, EventArgs e) {
       try {
         Version version = typeof(CrashForm).Assembly.GetName().Version;
-        WebRequest request = WebRequest.Create(
-          "http://openhardwaremonitor.org/report.php");
-        request.Method = "POST";
-        request.Timeout = 5000;
-        request.ContentType = "application/x-www-form-urlencoded";
 
         string report =
           "type=crash&" +
@@ -63,25 +59,24 @@ namespace OpenHardwareMonitor.GUI {
           "report=" + HttpUtility.UrlEncode(reportTextBox.Text) + "&" +
           "comment=" + HttpUtility.UrlEncode(commentTextBox.Text) + "&" +
           "email=" + HttpUtility.UrlEncode(emailTextBox.Text);
-        byte[] byteArray = Encoding.UTF8.GetBytes(report);
-        request.ContentLength = byteArray.Length;
 
         try {
-          Stream dataStream = request.GetRequestStream();
-          dataStream.Write(byteArray, 0, byteArray.Length);
-          dataStream.Close();
-
-          WebResponse response = request.GetResponse();
-          dataStream = response.GetResponseStream();
-          StreamReader reader = new StreamReader(dataStream);
-          string responseFromServer = reader.ReadToEnd();
-          reader.Close();
-          dataStream.Close();
-          response.Close();
+          using (var client = new HttpClient()) {
+            client.Timeout = TimeSpan.FromSeconds(5);
+            var content = new StringContent(report, Encoding.UTF8,
+              "application/x-www-form-urlencoded");
+            var response = client.PostAsync(
+              "http://openhardwaremonitor.org/report.php", content)
+              .GetAwaiter().GetResult();
+            response.EnsureSuccessStatusCode();
+          }
 
           Close();
-        } catch (WebException) {
+        } catch (HttpRequestException) {
           MessageBox.Show("Sending the crash report failed.", "Error", 
+            MessageBoxButtons.OK, MessageBoxIcon.Error);
+        } catch (TaskCanceledException) {
+          MessageBox.Show("Sending the crash report failed.", "Error",
             MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
       } catch {

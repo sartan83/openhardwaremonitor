@@ -64,6 +64,7 @@ namespace OpenHardwareMonitor.Utilities {
 
         if (listenerThread == null) {
           listenerThread = new Thread(HandleRequests);
+          listenerThread.IsBackground = true;
           listenerThread.Start();
         }
       } catch (Exception) {
@@ -78,11 +79,14 @@ namespace OpenHardwareMonitor.Utilities {
         return false;
 
       try {
-        listenerThread.Abort();
+        // Stopping the listener makes the pending BeginGetContext call
+        // complete, which ends the listener thread.
         listener.Stop();
-        listenerThread = null;
+        if (listenerThread != null) {
+          listenerThread.Join(TimeSpan.FromSeconds(5));
+          listenerThread = null;
+        }
       } catch (HttpListenerException) {
-      } catch (ThreadAbortException) {
       } catch (NullReferenceException) {
       } catch (Exception) {
       }

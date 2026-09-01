@@ -182,11 +182,22 @@ namespace OpenHardwareMonitor.Hardware.CPU {
       return r.ToString();
     }
 
-    private double GetTimeStampCounterMultiplier() {
-      Ring0.Rdmsr(MSR_P_STATE_0, out uint eax, out _);      
+    /// <summary>
+    /// Computes the core multiplier of a P-state register value. Returns null
+    /// if the register does not contain a valid frequency divisor.
+    /// </summary>
+    internal static double? GetMultiplier(uint eax) {
       uint cpuDfsId = (eax >> 8) & 0x3f;
       uint cpuFid = eax & 0xff;
+      if (cpuDfsId == 0)
+        return null;
       return 2.0 * cpuFid / cpuDfsId;
+    }
+
+    private double GetTimeStampCounterMultiplier() {
+      if (!Ring0.Rdmsr(MSR_P_STATE_0, out uint eax, out _))
+        return 0;
+      return GetMultiplier(eax).GetValueOrDefault();
     }
 
     private bool ReadSmnRegister(uint address, out uint value) {
@@ -314,13 +325,9 @@ namespace OpenHardwareMonitor.Hardware.CPU {
       }
 
       private double? GetMultiplier() {
-        if (Ring0.Rdmsr(MSR_FAMILY_17H_P_STATE, out uint eax, out _)) {
-          uint cpuDfsId = (eax >> 8) & 0x3f;
-          uint cpuFid = eax & 0xff;
-          return 2.0 * cpuFid / cpuDfsId;
-        } else {
-          return null;
-        }
+        if (Ring0.Rdmsr(MSR_FAMILY_17H_P_STATE, out uint eax, out _))
+          return AMD17CPU.GetMultiplier(eax);
+        return null;
       }
 
       public float? Power { get { return power; } }

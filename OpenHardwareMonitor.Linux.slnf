@@ -1,0 +1,10 @@
+{
+  "solution": {
+    "path": "OpenHardwareMonitor.sln",
+    "projects": [
+      "Console\\OpenHardwareMonitor.Console.csproj",
+      "OpenHardwareMonitorLib.csproj",
+      "Tests\\OpenHardwareMonitor.Tests.csproj"
+    ]
+  }
+}
