@@ -49,6 +49,38 @@ public class HwmonTests {
   }
 
   [Fact]
+  public void KeyFollowsTheDeviceBehindTheHwmonLinkNotItsNumbering() {
+    string root = Path.Combine(Path.GetTempPath(), "ohm-hwmon-" + Guid.NewGuid());
+    string bus = Path.Combine(root, "bus", "nct6775.656");
+    Directory.CreateDirectory(bus);
+
+    try {
+      string first = CreateDevice(root, "hwmon0", bus);
+      string second = CreateDevice(root, "renumbered", "hwmon3", bus);
+
+      Assert.Equal(
+        Assert.Single(HwmonDevice.Enumerate(first)).Key,
+        Assert.Single(HwmonDevice.Enumerate(second)).Key);
+    } finally {
+      Directory.Delete(root, true);
+    }
+  }
+
+  private static string CreateDevice(string root, string name, string bus) =>
+    CreateDevice(root, "class", name, bus);
+
+  private static string CreateDevice(
+    string root, string parent, string name, string bus) {
+    string classRoot = Path.Combine(root, parent);
+    string device = Path.Combine(classRoot, name);
+    Directory.CreateDirectory(device);
+    File.WriteAllText(Path.Combine(device, "name"), "nct6798\n");
+    File.WriteAllText(Path.Combine(device, "temp1_input"), "42500\n");
+    Directory.CreateSymbolicLink(Path.Combine(device, "device"), bus);
+    return classRoot;
+  }
+
+  [Fact]
   public void MissingRootYieldsNoDevices() {
     Assert.Empty(HwmonDevice.Enumerate("/sys/class/definitely-not-here"));
     Assert.Empty(HwmonDevice.Enumerate(null));

@@ -46,15 +46,23 @@ namespace OpenHardwareMonitor.Hardware.Linux {
 
     private static readonly string[] prefixes = { "temp", "fan", "in", "power", "curr" };
 
-    private HwmonDevice(string path, string name, IList<HwmonInput> inputs) {
+    private HwmonDevice(string path, string name, string key,
+      IList<HwmonInput> inputs) {
       Path = path;
       Name = name;
+      Key = key;
       Inputs = inputs;
     }
 
     public string Path { get; private set; }
 
     public string Name { get; private set; }
+
+    /// <summary>
+    /// Identity derived from the driver name and the bus address behind the hwmon link,
+    /// which stays the same when unrelated devices change the hwmonN numbering.
+    /// </summary>
+    public string Key { get; private set; }
 
     public IList<HwmonInput> Inputs { get; private set; }
 
@@ -141,7 +149,39 @@ namespace OpenHardwareMonitor.Hardware.Linux {
         inputs.Add(new HwmonInput(file, label, sensorType, number - 1, scale));
       }
 
-      return new HwmonDevice(path, name, inputs);
+      return new HwmonDevice(path, name, BuildKey(path, name), inputs);
+    }
+
+    private static string BuildKey(string path, string name) {
+      string device = null;
+#if !NET48
+      try {
+        // /sys/class/hwmon/hwmonN/device points at the bus address, e.g. platform/nct6775.656
+        string link = System.IO.Path.Combine(path, "device");
+        FileSystemInfo target = Directory.Exists(link)
+          ? new DirectoryInfo(link).ResolveLinkTarget(true)
+          : null;
+        if (target != null)
+          device = System.IO.Path.GetFileName(target.FullName);
+      } catch (IOException) {
+      } catch (UnauthorizedAccessException) {
+      }
+#endif
+
+      if (string.IsNullOrEmpty(device))
+        device = System.IO.Path.GetFileName(path);
+
+      return Sanitize(name) + "-" + Sanitize(device);
+    }
+
+    /// <summary>Identifiers may not contain spaces or separators.</summary>
+    private static string Sanitize(string value) {
+      char[] characters = value.ToCharArray();
+      for (int i = 0; i < characters.Length; i++) {
+        if (!char.IsLetterOrDigit(characters[i]) && characters[i] != '.')
+          characters[i] = '_';
+      }
+      return new string(characters);
     }
 
     private static string DefaultLabel(string prefix, int number) {

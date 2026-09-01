@@ -120,6 +120,9 @@ public sealed class ComputerSnapshotSource : ISensorSnapshotSource, IDisposable 
       Max = sensor.Max,
     };
 
+    foreach (SensorValue value in sensor.Values)
+      dto.History.Add(new SensorValueDto(value.Value, value.Time));
+
     foreach (IParameter parameter in sensor.Parameters) {
       dto.Parameters.Add(new ParameterDto {
         Identifier = parameter.Identifier.ToString(),

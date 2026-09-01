@@ -49,18 +49,14 @@ namespace OpenHardwareMonitor.Hardware.Linux {
 
   internal sealed class LinuxHwmonGroup : LinuxGroup {
 
-    private static readonly string[] cpuHwmonNames =
-      { "coretemp", "k10temp", "zenpower", "cpu_thermal" };
-
     public LinuxHwmonGroup(ISettings settings) {
-      int index = 0;
       foreach (HwmonDevice device in HwmonDevice.Enumerate(
         DriverPaths.Current.HardwareMonitorRoot)) {
         // CPU packages are reported by LinuxCpu, do not duplicate them here
-        if (Array.IndexOf(cpuHwmonNames, device.Name) >= 0)
+        if (Array.IndexOf(LinuxCpu.CpuHwmonNames, device.Name) >= 0)
           continue;
 
-        hardware.Add(new LinuxHwmonHardware(device, index++, settings));
+        hardware.Add(new LinuxHwmonHardware(device, settings));
       }
     }
   }

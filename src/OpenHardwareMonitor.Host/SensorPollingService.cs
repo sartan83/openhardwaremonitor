@@ -12,7 +12,15 @@ namespace OpenHardwareMonitor.Host;
 public sealed class SensorPollingOptions {
 
   /// <summary>Polling interval; mirrors the GUI's <c>timer_Tick</c> interval.</summary>
-  public TimeSpan Interval { get; set; } = TimeSpan.FromSeconds(1);
+  public TimeSpan Interval { get; set; } = Default;
+
+  public static readonly TimeSpan Default = TimeSpan.FromSeconds(1);
+
+  /// <summary>
+  /// A zero or negative interval would spin the polling loop or stop it outright, so a
+  /// misconfigured value falls back to the default cadence.
+  /// </summary>
+  public TimeSpan EffectiveInterval => Interval > TimeSpan.Zero ? Interval : Default;
 }
 
 /// <summary>Produces a snapshot of the machine's sensors.</summary>
@@ -51,18 +59,33 @@ public sealed class SensorPollingService : BackgroundService {
 
   protected override async Task ExecuteAsync(CancellationToken stoppingToken) {
     while (!stoppingToken.IsCancellationRequested) {
-      ComputerSnapshotDto snapshot = source.Capture();
+      ComputerSnapshotDto? snapshot = null;
+      try {
+        snapshot = source.Capture();
+      } catch (Exception exception) when (exception is not OperationCanceledException) {
+        // a transient sysfs/procfs failure must not end monitoring; retry next interval
+        logger.LogError(exception, "Capturing a sensor snapshot failed.");
+      }
 
-      foreach (ISnapshotSink sink in sinks) {
-        try {
-          await sink.PublishAsync(snapshot, stoppingToken).ConfigureAwait(false);
-        } catch (Exception exception) when (exception is not OperationCanceledException) {
-          logger.LogError(exception, "Sink {Sink} failed to publish a snapshot.", sink.GetType().Name);
+      if (snapshot is not null) {
+        foreach (ISnapshotSink sink in sinks) {
+          try {
+            await sink.PublishAsync(snapshot, stoppingToken).ConfigureAwait(false);
+          } catch (Exception exception) when (exception is not OperationCanceledException) {
+            logger.LogError(exception, "Sink {Sink} failed to publish a snapshot.", sink.GetType().Name);
+          }
         }
       }
 
+      SensorPollingOptions current = options.CurrentValue;
+      if (current.Interval != current.EffectiveInterval) {
+        logger.LogWarning(
+          "Polling interval {Interval} is not positive; using {Fallback} instead.",
+          current.Interval, current.EffectiveInterval);
+      }
+
       try {
-        await Task.Delay(options.CurrentValue.Interval, stoppingToken).ConfigureAwait(false);
+        await Task.Delay(current.EffectiveInterval, stoppingToken).ConfigureAwait(false);
       } catch (OperationCanceledException) {
         return;
       }

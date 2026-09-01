@@ -17,7 +17,11 @@ namespace OpenHardwareMonitor.Hardware.Linux {
   /// </summary>
   internal sealed class LinuxCpu : Hardware {
 
-    private static readonly string[] cpuHwmonNames =
+    /// <summary>
+    /// hwmon drivers whose temperatures belong to this node; <see cref="LinuxHwmonGroup"/>
+    /// skips the same list so no device is published twice.
+    /// </summary>
+    internal static readonly string[] CpuHwmonNames =
       { "coretemp", "k10temp", "zenpower", "cpu_thermal", "acpitz" };
 
     private readonly Sensor totalLoad;
@@ -48,7 +52,7 @@ namespace OpenHardwareMonitor.Hardware.Linux {
 
       foreach (HwmonDevice device in HwmonDevice.Enumerate(
         DriverPaths.Current.HardwareMonitorRoot)) {
-        if (Array.IndexOf(cpuHwmonNames, device.Name) < 0)
+        if (Array.IndexOf(CpuHwmonNames, device.Name) < 0)
           continue;
 
         foreach (HwmonInput input in device.Inputs) {
@@ -93,11 +97,11 @@ namespace OpenHardwareMonitor.Hardware.Linux {
 
       for (int i = 0; i < temperatures.Count; i++) {
         float? value = temperatureInputs[i].Read();
-        if (!value.HasValue)
-          continue;
-
         temperatures[i].Value = value;
-        ActivateSensor(temperatures[i]);
+        if (value.HasValue)
+          ActivateSensor(temperatures[i]);
+        else
+          DeactivateSensor(temperatures[i]);
       }
     }
 

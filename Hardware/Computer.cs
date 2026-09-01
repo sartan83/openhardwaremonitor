@@ -97,6 +97,10 @@ namespace OpenHardwareMonitor.Hardware {
         return;
       }
 
+      // the legacy groups need Ring0/Opcode, which only Open() sets up on Windows
+      if (!OperatingSystem.IsWindows)
+        return;
+
       if (mainboardEnabled)
         Add(new Mainboard.MainboardGroup(smbios, settings));
 
@@ -149,10 +153,17 @@ namespace OpenHardwareMonitor.Hardware {
       [SecurityPermission(SecurityAction.LinkDemand, UnmanagedCode = true)]
       set {
         if (open && value != mainboardEnabled) {
-          if (value)
-            Add(new Mainboard.MainboardGroup(smbios, settings));
-          else
-            RemoveType<Mainboard.MainboardGroup>();
+          if (OperatingSystem.IsLinux) {
+            if (value)
+              Add(new Linux.LinuxHwmonGroup(settings));
+            else
+              RemoveType<Linux.LinuxHwmonGroup>();
+          } else if (OperatingSystem.IsWindows) {
+            if (value)
+              Add(new Mainboard.MainboardGroup(smbios, settings));
+            else
+              RemoveType<Mainboard.MainboardGroup>();
+          }
         }
         mainboardEnabled = value;
       }
@@ -164,10 +175,17 @@ namespace OpenHardwareMonitor.Hardware {
       [SecurityPermission(SecurityAction.LinkDemand, UnmanagedCode = true)]
       set {
         if (open && value != cpuEnabled) {
-          if (value)
-            Add(new CPU.CPUGroup(settings));
-          else
-            RemoveType<CPU.CPUGroup>();
+          if (OperatingSystem.IsLinux) {
+            if (value)
+              Add(new Linux.LinuxCpuGroup(settings));
+            else
+              RemoveType<Linux.LinuxCpuGroup>();
+          } else if (OperatingSystem.IsWindows) {
+            if (value)
+              Add(new CPU.CPUGroup(settings));
+            else
+              RemoveType<CPU.CPUGroup>();
+          }
         }
         cpuEnabled = value;
       }
@@ -179,10 +197,17 @@ namespace OpenHardwareMonitor.Hardware {
       [SecurityPermission(SecurityAction.LinkDemand, UnmanagedCode = true)]
       set {
         if (open && value != ramEnabled) {
-          if (value)
-            Add(new RAM.RAMGroup(smbios, settings));
-          else
-            RemoveType<RAM.RAMGroup>();
+          if (OperatingSystem.IsLinux) {
+            if (value)
+              Add(new Linux.LinuxMemoryGroup(settings));
+            else
+              RemoveType<Linux.LinuxMemoryGroup>();
+          } else if (OperatingSystem.IsWindows) {
+            if (value)
+              Add(new RAM.RAMGroup(smbios, settings));
+            else
+              RemoveType<RAM.RAMGroup>();
+          }
         }
         ramEnabled = value;
       }
@@ -193,7 +218,8 @@ namespace OpenHardwareMonitor.Hardware {
 
       [SecurityPermission(SecurityAction.LinkDemand, UnmanagedCode = true)]
       set {
-        if (open && value != gpuEnabled) {
+        // no Linux equivalents yet, so these groups stay Windows-only
+        if (open && OperatingSystem.IsWindows && value != gpuEnabled) {
           if (value) {
             Add(new ATI.ATIGroup(settings));
             Add(new Nvidia.NvidiaGroup(settings));
@@ -211,7 +237,7 @@ namespace OpenHardwareMonitor.Hardware {
 
       [SecurityPermission(SecurityAction.LinkDemand, UnmanagedCode = true)]
       set {
-        if (open && value != fanControllerEnabled) {
+        if (open && OperatingSystem.IsWindows && value != fanControllerEnabled) {
           if (value) {
             Add(new TBalancer.TBalancerGroup(settings));
             Add(new Heatmaster.HeatmasterGroup(settings));
@@ -229,7 +255,7 @@ namespace OpenHardwareMonitor.Hardware {
 
       [SecurityPermission(SecurityAction.LinkDemand, UnmanagedCode = true)]
       set {
-        if (open && value != hddEnabled) {
+        if (open && OperatingSystem.IsWindows && value != hddEnabled) {
           if (value)
             Add(new HDD.HarddriveGroup(settings));
           else

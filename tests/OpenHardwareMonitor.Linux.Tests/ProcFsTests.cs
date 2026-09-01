@@ -48,6 +48,16 @@ public class ProcFsTests {
   }
 
   [Fact]
+  public void GuestTimeIsNotCountedTwice() {
+    // fields: user nice system idle iowait irq softirq steal guest guest_nice
+    // the 100 guest ticks are already part of the 100 user ticks
+    CpuTimes times = ProcFs.ParseStat("cpu 100 20 100 800 0 0 0 0 100 20\n")[0];
+
+    Assert.Equal(1020ul, times.Total);
+    Assert.Equal(800ul, times.Idle);
+  }
+
+  [Fact]
   public void ParseMemInfoConvertsKilobytesToBytes() {
     IDictionary<string, ulong> memInfo = ProcFs.ParseMemInfo(
       "MemTotal:       16316476 kB\n" +

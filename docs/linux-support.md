@@ -37,4 +37,19 @@ curl localhost:5080/healthz
 curl localhost:5080/api/v1/sensors
 ```
 
-The polling interval is configuration-driven (`SensorPolling:Interval`).
+The polling interval is configuration-driven (`SensorPolling:Interval`); a zero or
+negative value falls back to one second.
+
+## API exposure
+
+A snapshot names the machine and its hardware, so `/api/v1/snapshot` and
+`/api/v1/sensors` are never served anonymously to a remote caller:
+
+* the default binding is `http://127.0.0.1:5000` (`Urls` in `appsettings.json`) and
+  without an API key the telemetry endpoints answer loopback requests only;
+* set `Api:Key` (e.g. `Api__Key=…`) to serve remote callers, which must then send the
+  same value in `X-Api-Key`;
+* Swagger is a development aid and is only mapped when `ASPNETCORE_ENVIRONMENT` is
+  `Development`; outside it the app enables HSTS and HTTPS redirection, so a remote
+  deployment must configure an HTTPS endpoint;
+* `/healthz` is a bare liveness probe and reveals nothing about the machine.

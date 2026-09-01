@@ -50,29 +50,42 @@
         snapshot.machineName + ' \u2022 schema ' + snapshot.schemaVersion +
         ' \u2022 ' + new Date(snapshot.timestampUtc).toLocaleTimeString();
 
-      document.getElementById('hardware').replaceChildren(...snapshot.hardware.map(node => {
-        const section = document.createElement('section');
-        const title = document.createElement('h2');
-        title.textContent = node.name;
-        const type = document.createElement('span');
-        type.textContent = node.hardwareType;
-        title.append(type);
+      document.getElementById('hardware').replaceChildren(
+        ...flatten(snapshot.hardware, '').map(node => {
+          const section = document.createElement('section');
+          const title = document.createElement('h2');
+          title.textContent = node.title;
+          const type = document.createElement('span');
+          type.textContent = node.hardwareType;
+          title.append(type);
 
-        const table = document.createElement('table');
-        for (const sensor of node.sensors) {
-          const row = table.insertRow();
-          row.insertCell().textContent = sensor.name;
-          const typeCell = row.insertCell();
-          typeCell.className = 'type';
-          typeCell.textContent = sensor.sensorType;
-          const valueCell = row.insertCell();
-          valueCell.className = 'value';
-          valueCell.textContent = format(sensor);
-        }
+          const table = document.createElement('table');
+          for (const sensor of node.sensors) {
+            const row = table.insertRow();
+            row.insertCell().textContent = sensor.name;
+            const typeCell = row.insertCell();
+            typeCell.className = 'type';
+            typeCell.textContent = sensor.sensorType;
+            const valueCell = row.insertCell();
+            valueCell.className = 'value';
+            valueCell.textContent = format(sensor);
+          }
 
-        section.append(title, table);
-        return section;
-      }));
+          section.append(title, table);
+          return section;
+        }));
+    }
+
+    // hardware is a tree (a mainboard carries its Super I/O chips as subHardware),
+    // so every level is shown, prefixed with the path of its parents
+    function flatten(nodes, prefix) {
+      return nodes.flatMap(node => {
+        const title = prefix + node.name;
+        const self = node.sensors.length
+          ? [{ title, hardwareType: node.hardwareType, sensors: node.sensors }]
+          : [];
+        return self.concat(flatten(node.subHardware ?? [], title + ' / '));
+      });
     }
 
     async function poll() {

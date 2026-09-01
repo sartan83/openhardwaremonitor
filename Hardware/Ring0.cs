@@ -51,32 +51,7 @@ namespace OpenHardwareMonitor.Hardware {
     }
 
     private static string GetTempFileName() {
-      
-      // try to create one in the application folder
-      string location = GetAssembly().Location;
-      if (!string.IsNullOrEmpty(location)) {        
-        try {
-          string fileName = Path.ChangeExtension(location, ".sys");
-          using (FileStream stream = File.Create(fileName)) {
-            return fileName;
-          }
-        } catch (Exception) { }
-      }
-
-      // if this failed, try to get a file in the temporary folder
-      try {
-        return Path.GetTempFileName();        
-      } catch (IOException) { 
-          // some I/O exception
-      } 
-      catch (UnauthorizedAccessException) { 
-        // we do not have the right to create a file in the temp folder
-      }
-      catch (NotSupportedException) {
-        // invalid path format of the TMP system environment variable
-      }
-     
-      return null;
+      return DriverPaths.Current.GetDriverInstallPath(".sys");
     }
 
     private static bool ExtractDriver(string fileName) {
@@ -129,8 +104,8 @@ namespace OpenHardwareMonitor.Hardware {
     }
 
     public static void Open() {
-      // no implementation for unix systems
-      if (OperatingSystem.IsUnix)
+      // platforms without a loadable kernel driver (unix) read sensors elsewhere
+      if (!DriverPaths.Current.SupportsKernelDriver)
         return;  
       
       if (driver != null)

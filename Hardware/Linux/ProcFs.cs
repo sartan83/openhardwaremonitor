@@ -50,6 +50,11 @@ namespace OpenHardwareMonitor.Hardware.Linux {
             CultureInfo.InvariantCulture, out ulong value))
             continue;
 
+          // guest (field 9) and guest_nice (field 10) are already part of user and nice,
+          // so counting them again would overstate the load of virtualized hosts
+          if (i == 9 || i == 10)
+            continue;
+
           times.Total += value;
           // idle (field 4) and iowait (field 5) both count as not busy
           if (i == 4 || i == 5)

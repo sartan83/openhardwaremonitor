@@ -20,10 +20,8 @@ namespace OpenHardwareMonitor.Hardware.Linux {
     private readonly HwmonDevice device;
     private readonly List<Sensor> sensors = new List<Sensor>();
 
-    public LinuxHwmonHardware(HwmonDevice device, int index, ISettings settings)
-      : base(device.Name, new Identifier("linuxhwmon",
-          index.ToString(System.Globalization.CultureInfo.InvariantCulture)),
-        settings) {
+    public LinuxHwmonHardware(HwmonDevice device, ISettings settings)
+      : base(device.Name, new Identifier("linuxhwmon", device.Key), settings) {
       this.device = device;
 
       Dictionary<SensorType, int> indices = new Dictionary<SensorType, int>();
@@ -45,11 +43,13 @@ namespace OpenHardwareMonitor.Hardware.Linux {
     public override void Update() {
       for (int i = 0; i < sensors.Count; i++) {
         float? value = device.Inputs[i].Read();
-        if (!value.HasValue)
-          continue;
-
+        // a sensor whose sysfs file stopped answering reports no value rather than the
+        // last reading, so consumers never mistake a stale number for a live one
         sensors[i].Value = value;
-        ActivateSensor(sensors[i]);
+        if (value.HasValue)
+          ActivateSensor(sensors[i]);
+        else
+          DeactivateSensor(sensors[i]);
       }
     }
 
