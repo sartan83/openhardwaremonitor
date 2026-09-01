@@ -25,3 +25,5 @@ using System.Runtime.InteropServices;
 [assembly: CLSCompliant(true)]
 
 [assembly: DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+
+[assembly: System.Runtime.CompilerServices.InternalsVisibleTo("OpenHardwareMonitor.Tests")]
